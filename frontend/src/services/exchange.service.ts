@@ -1,3 +1,16 @@
+import { IS_DEMO_MODE } from '../config/demo';
+import {
+  demoAcceptRequest,
+  demoCancelRequest,
+  demoCreateExchangeRequest,
+  demoFetchExchangeById,
+  demoFetchMyExchanges,
+  demoFetchReceivedRequests,
+  demoFetchRequestById,
+  demoFetchSentRequests,
+  demoRejectRequest,
+  demoUpdateExchangeStatus,
+} from '../demo/demoStore';
 import {
   CreateExchangeRequestPayload,
   ExchangeDto,
@@ -10,6 +23,9 @@ import { api } from './api';
 export async function createExchangeRequest(
   payload: CreateExchangeRequestPayload
 ): Promise<{ request: ExchangeRequestDto; isReciprocalProposal: boolean }> {
+  if (IS_DEMO_MODE) {
+    return demoCreateExchangeRequest(payload);
+  }
   const response = await api.post<{
     success: boolean;
     message?: string;
@@ -21,6 +37,9 @@ export async function createExchangeRequest(
 export async function fetchSentRequests(
   status?: RequestStatus
 ): Promise<ExchangeRequestDto[]> {
+  if (IS_DEMO_MODE) {
+    return demoFetchSentRequests(status);
+  }
   const response = await api.get<{
     success: boolean;
     data: { requests: ExchangeRequestDto[] };
@@ -33,6 +52,9 @@ export async function fetchSentRequests(
 export async function fetchReceivedRequests(
   status?: RequestStatus
 ): Promise<ExchangeRequestDto[]> {
+  if (IS_DEMO_MODE) {
+    return demoFetchReceivedRequests(status);
+  }
   const response = await api.get<{
     success: boolean;
     data: { requests: ExchangeRequestDto[] };
@@ -45,6 +67,9 @@ export async function fetchReceivedRequests(
 export async function fetchExchangeRequestById(
   requestId: string
 ): Promise<ExchangeRequestDto> {
+  if (IS_DEMO_MODE) {
+    return demoFetchRequestById(requestId);
+  }
   const response = await api.get<{
     success: boolean;
     data: { request: ExchangeRequestDto };
@@ -55,6 +80,9 @@ export async function fetchExchangeRequestById(
 export async function acceptExchangeRequest(
   requestId: string
 ): Promise<{ request: ExchangeRequestDto; exchange: ExchangeDto }> {
+  if (IS_DEMO_MODE) {
+    return demoAcceptRequest(requestId);
+  }
   const response = await api.patch<{
     success: boolean;
     message?: string;
@@ -64,6 +92,9 @@ export async function acceptExchangeRequest(
 }
 
 export async function rejectExchangeRequest(requestId: string): Promise<ExchangeRequestDto> {
+  if (IS_DEMO_MODE) {
+    return demoRejectRequest(requestId);
+  }
   const response = await api.patch<{
     success: boolean;
     message?: string;
@@ -73,6 +104,9 @@ export async function rejectExchangeRequest(requestId: string): Promise<Exchange
 }
 
 export async function cancelExchangeRequest(requestId: string): Promise<ExchangeRequestDto> {
+  if (IS_DEMO_MODE) {
+    return demoCancelRequest(requestId);
+  }
   const response = await api.patch<{
     success: boolean;
     message?: string;
@@ -82,6 +116,9 @@ export async function cancelExchangeRequest(requestId: string): Promise<Exchange
 }
 
 export async function fetchMyExchanges(status?: ExchangeStatus): Promise<ExchangeDto[]> {
+  if (IS_DEMO_MODE) {
+    return demoFetchMyExchanges(status);
+  }
   const response = await api.get<{
     success: boolean;
     data: { exchanges: ExchangeDto[] };
@@ -92,6 +129,9 @@ export async function fetchMyExchanges(status?: ExchangeStatus): Promise<Exchang
 }
 
 export async function fetchExchangeById(exchangeId: string): Promise<ExchangeDto> {
+  if (IS_DEMO_MODE) {
+    return demoFetchExchangeById(exchangeId);
+  }
   const response = await api.get<{
     success: boolean;
     data: { exchange: ExchangeDto };
@@ -103,6 +143,9 @@ export async function updateExchangeStatus(
   exchangeId: string,
   status: 'COMPLETED' | 'CANCELLED'
 ): Promise<ExchangeDto> {
+  if (IS_DEMO_MODE) {
+    return demoUpdateExchangeStatus(exchangeId, status);
+  }
   const response = await api.patch<{
     success: boolean;
     message?: string;

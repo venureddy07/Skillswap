@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios';
+import { DemoServiceError, IS_DEMO_MODE } from '../config/demo';
 import { ApiErrorResponse, ApiHealthResponse } from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
@@ -72,6 +73,9 @@ export function extractApiErrorMessage(
   error: unknown,
   fallback = 'Something went wrong. Please try again.'
 ): string {
+  if (error instanceof DemoServiceError) {
+    return error.message;
+  }
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     const data = error.response?.data;
     if (data?.details) {
@@ -96,6 +100,18 @@ export function extractApiErrorMessage(
 }
 
 export async function checkApiHealth(): Promise<ApiHealthResponse> {
+  if (IS_DEMO_MODE) {
+    return {
+      success: true,
+      data: {
+        service: 'skillswap-demo',
+        version: 'v1-demo',
+        status: 'ok',
+        database: 'connected',
+        timestamp: new Date().toISOString(),
+      },
+    };
+  }
   const response = await api.get<ApiHealthResponse>('/health');
   return response.data;
 }

@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Lock } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Sparkles } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
+import { IS_DEMO_MODE } from '../../config/demo';
+import { DEMO_ACCOUNT_HINTS } from '../../demo/demoData';
 import { useAuth } from '../../hooks/useAuth';
 import { extractApiErrorMessage } from '../../services/api';
 
@@ -26,11 +28,12 @@ interface RedirectState {
 }
 
 export const LoginPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, loginDemo } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [demoLoadingId, setDemoLoadingId] = useState<string | null>(null);
 
   const state = location.state as RedirectState | null;
   const redirectPath = state?.from?.pathname
@@ -56,6 +59,19 @@ export const LoginPage: React.FC = () => {
       navigate(redirectPath, { replace: true });
     } catch (error) {
       setApiError(extractApiErrorMessage(error, 'Invalid email or password.'));
+    }
+  };
+
+  const handleDemoLogin = async (userId: string) => {
+    setApiError(null);
+    setDemoLoadingId(userId);
+    try {
+      await loginDemo(userId);
+      navigate(redirectPath, { replace: true });
+    } catch (error) {
+      setApiError(extractApiErrorMessage(error, 'Unable to load demo student.'));
+    } finally {
+      setDemoLoadingId(null);
     }
   };
 
@@ -134,8 +150,42 @@ export const LoginPage: React.FC = () => {
 
         <div className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-5 text-xs text-slate-500">
           <Lock className="h-3.5 w-3.5 text-brand-600" />
-          <span>Protected by bcrypt hashing &amp; JWT authentication</span>
+          <span>
+            {IS_DEMO_MODE
+              ? 'Running in browser-local Demo Mode (no backend server required)'
+              : 'Protected by bcrypt hashing & JWT authentication'}
+          </span>
         </div>
+
+        {IS_DEMO_MODE && (
+          <div className="mt-5 rounded-xl border border-brand-200/80 bg-brand-50/50 p-4">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-brand-700">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Instant Demo Student Entry</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">
+              Jump directly into a pre-populated student workspace for presentation:
+            </p>
+            <div className="mt-3 grid gap-2">
+              {DEMO_ACCOUNT_HINTS.map((hint, idx) => (
+                <Button
+                  key={hint.id}
+                  type="button"
+                  variant={idx === 0 ? 'secondary' : 'outline'}
+                  size="sm"
+                  className="w-full justify-between"
+                  isLoading={demoLoadingId === hint.id}
+                  onClick={() => void handleDemoLogin(hint.id)}
+                >
+                  <span className="truncate font-semibold">{hint.name}</span>
+                  <span className="ml-2 hidden text-[11px] font-normal text-slate-500 sm:inline">
+                    {hint.roleLabel}
+                  </span>
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
       </Card>
 
       <p className="mt-6 text-center text-sm text-slate-600">

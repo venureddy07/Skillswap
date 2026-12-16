@@ -1,3 +1,12 @@
+import { IS_DEMO_MODE } from '../config/demo';
+import {
+  demoAddMySkill,
+  demoBrowseSkills,
+  demoDeleteMySkill,
+  demoFetchMySkills,
+  demoFetchSkillDetails,
+  demoUpdateMySkill,
+} from '../demo/demoStore';
 import {
   AddUserSkillPayload,
   CatalogSkill,
@@ -17,6 +26,9 @@ export async function browseSkills(params?: {
   search?: string;
   category?: string;
 }): Promise<CatalogSkill[]> {
+  if (IS_DEMO_MODE) {
+    return demoBrowseSkills(params);
+  }
   const query: Record<string, string> = {};
   if (params?.search?.trim()) query.search = params.search.trim();
   if (params?.category && params.category !== 'ALL') query.category = params.category;
@@ -29,6 +41,9 @@ export async function browseSkills(params?: {
 }
 
 export async function fetchSkillDetails(skillId: string): Promise<SkillDetails> {
+  if (IS_DEMO_MODE) {
+    return demoFetchSkillDetails(skillId);
+  }
   const response = await api.get<{ success: boolean; data: { skill: SkillDetails } }>(
     `/skills/${skillId}`
   );
@@ -36,11 +51,17 @@ export async function fetchSkillDetails(skillId: string): Promise<SkillDetails> 
 }
 
 export async function fetchMySkills(): Promise<MySkillsData> {
+  if (IS_DEMO_MODE) {
+    return demoFetchMySkills();
+  }
   const response = await api.get<{ success: boolean; data: MySkillsData }>('/skills/me');
   return response.data.data;
 }
 
 export async function addMySkill(payload: AddUserSkillPayload): Promise<UserSkillEntry> {
+  if (IS_DEMO_MODE) {
+    return demoAddMySkill(payload);
+  }
   const response = await api.post<{
     success: boolean;
     message?: string;
@@ -53,6 +74,9 @@ export async function updateMySkill(
   userSkillId: string,
   payload: UpdateUserSkillPayload
 ): Promise<UserSkillEntry> {
+  if (IS_DEMO_MODE) {
+    return demoUpdateMySkill(userSkillId, payload);
+  }
   const response = await api.patch<{
     success: boolean;
     message?: string;
@@ -62,5 +86,9 @@ export async function updateMySkill(
 }
 
 export async function deleteMySkill(userSkillId: string): Promise<void> {
+  if (IS_DEMO_MODE) {
+    demoDeleteMySkill(userSkillId);
+    return;
+  }
   await api.delete(`/skills/me/${userSkillId}`);
 }

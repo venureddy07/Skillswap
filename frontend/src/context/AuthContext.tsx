@@ -1,9 +1,12 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { IS_DEMO_MODE } from '../config/demo';
+import { resetDemoData } from '../demo/demoStore';
 import { AuthUser, LoginPayload, RegisterPayload } from '../types';
 import { clearStoredToken, setStoredToken, setUnauthorizedHandler } from '../services/api';
 import {
   fetchCurrentUser,
   hasStoredSession,
+  loginDemoPersona,
   loginUser,
   logoutUser,
   registerUser,
@@ -16,10 +19,12 @@ export interface AuthContextValue {
   wasLoggedOut: boolean;
   sessionRevision: number;
   login: (payload: LoginPayload) => Promise<AuthUser>;
+  loginDemo: (userId: string) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
   rotateSessionToken: (token: string) => void;
+  resetDemo: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -102,6 +107,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return loggedInUser;
   }, []);
 
+  const loginDemo = useCallback(async (userId: string): Promise<AuthUser> => {
+    const demoUser = await loginDemoPersona(userId);
+    setWasLoggedOut(false);
+    setUser(demoUser);
+    setSessionRevision((prev) => prev + 1);
+    return demoUser;
+  }, []);
+
   const register = useCallback(async (payload: RegisterPayload): Promise<AuthUser> => {
     const registeredUser = await registerUser(payload);
     setWasLoggedOut(false);
@@ -123,6 +136,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSessionRevision((prev) => prev + 1);
   }, []);
 
+  const resetDemo = useCallback(async (): Promise<void> => {
+    if (!IS_DEMO_MODE) return;
+    resetDemoData();
+    const currentUser = await fetchCurrentUser();
+    setWasLoggedOut(false);
+    setUser(currentUser);
+    setSessionRevision((prev) => prev + 1);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -131,10 +153,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       wasLoggedOut,
       sessionRevision,
       login,
+      loginDemo,
       register,
       logout,
       refreshUser,
       rotateSessionToken,
+      resetDemo,
     }),
     [
       user,
@@ -142,10 +166,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       wasLoggedOut,
       sessionRevision,
       login,
+      loginDemo,
       register,
       logout,
       refreshUser,
       rotateSessionToken,
+      resetDemo,
     ]
   );
 

@@ -10,6 +10,7 @@ import {
   Menu,
   MessageSquare,
   Repeat,
+  RotateCcw,
   Send,
   Settings,
   Sparkles,
@@ -17,6 +18,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { IS_DEMO_MODE } from '../config/demo';
 import { cn } from '../utils/cn';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
@@ -49,9 +51,21 @@ const accountNav: NavItem[] = [
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const { user, logout } = useAuth();
+  const [resettingDemo, setResettingDemo] = useState(false);
+  const { user, logout, resetDemo } = useAuth();
   const { unreadNotificationsCount } = useRealtime();
   const navigate = useNavigate();
+
+  const handleResetDemo = async () => {
+    setResettingDemo(true);
+    try {
+      await resetDemo();
+      navigate('/dashboard', { replace: true });
+      window.location.reload();
+    } finally {
+      setResettingDemo(false);
+    }
+  };
 
   const displayName = user?.profile?.fullName ?? user?.email ?? 'Student Account';
   const collegeLabel = user?.profile?.college ?? 'Peer-to-Peer Student Learning Workspace';
@@ -196,6 +210,23 @@ export const AppLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {IS_DEMO_MODE && (
+              <div className="flex items-center gap-1.5">
+                <span className="hidden rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700 md:inline-flex">
+                  Demo Mode
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleResetDemo()}
+                  isLoading={resettingDemo}
+                  leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                  title="Reset demo sample data to initial state"
+                >
+                  <span className="hidden sm:inline">Reset Demo</span>
+                </Button>
+              </div>
+            )}
             <Link
               to="/notifications"
               className="relative rounded-xl p-2 text-slate-600 hover:bg-slate-100 hover:text-navy-900"

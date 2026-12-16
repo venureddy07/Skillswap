@@ -1,3 +1,5 @@
+import { IS_DEMO_MODE } from '../config/demo';
+import { demoFetchMatchDetails, demoFetchMatches } from '../demo/demoStore';
 import { MatchDetail, MatchesListResponseData, MatchFilterType } from '../types';
 import { api } from './api';
 
@@ -6,6 +8,9 @@ export async function fetchRecommendedMatches(params?: {
   page?: number;
   limit?: number;
 }): Promise<MatchesListResponseData> {
+  if (IS_DEMO_MODE) {
+    return demoFetchMatches(params);
+  }
   const response = await api.get<{ success: boolean; data: MatchesListResponseData }>(
     '/matches',
     {
@@ -20,6 +25,9 @@ export async function fetchRecommendedMatches(params?: {
 }
 
 export async function fetchMatchDetails(userId: string): Promise<MatchDetail> {
+  if (IS_DEMO_MODE) {
+    return demoFetchMatchDetails(userId);
+  }
   const response = await api.get<{ success: boolean; data: { match: MatchDetail } }>(
     `/matches/${userId}`
   );

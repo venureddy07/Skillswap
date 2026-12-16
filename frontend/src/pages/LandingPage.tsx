@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowLeftRight,
@@ -14,11 +14,31 @@ import {
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { IS_DEMO_MODE } from '../config/demo';
+import { DEMO_DEFAULT_USER_ID } from '../demo/demoData';
+import { useAuth } from '../hooks/useAuth';
 import { SKILL_CATEGORIES } from '../utils/constants';
 import { checkApiHealth } from '../services/api';
 
 export const LandingPage: React.FC = () => {
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [launchingDemo, setLaunchingDemo] = useState(false);
+  const { isAuthenticated, loginDemo } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLaunchDemo = async () => {
+    if (isAuthenticated) {
+      navigate('/dashboard');
+      return;
+    }
+    setLaunchingDemo(true);
+    try {
+      await loginDemo(DEMO_DEFAULT_USER_ID);
+      navigate('/dashboard');
+    } finally {
+      setLaunchingDemo(false);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -61,11 +81,13 @@ export const LandingPage: React.FC = () => {
                           : 'bg-blue-500'
                     }`}
                   />
-                  {apiStatus === 'online'
-                    ? 'Backend API Connected'
-                    : apiStatus === 'offline'
-                      ? 'API Offline (Start backend on :5000)'
-                      : 'Checking API...'}
+                  {IS_DEMO_MODE
+                    ? 'Interactive Demo Mode (Static Preview)'
+                    : apiStatus === 'online'
+                      ? 'Backend API Connected'
+                      : apiStatus === 'offline'
+                        ? 'API Offline (Start backend on :5000)'
+                        : 'Checking API...'}
                 </Badge>
               </div>
 
@@ -82,11 +104,22 @@ export const LandingPage: React.FC = () => {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Link to="/register">
-                  <Button size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                    Get Started Free
+                {IS_DEMO_MODE ? (
+                  <Button
+                    size="lg"
+                    isLoading={launchingDemo}
+                    onClick={() => void handleLaunchDemo()}
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                  >
+                    Launch Live Demo
                   </Button>
-                </Link>
+                ) : (
+                  <Link to="/register">
+                    <Button size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
+                      Get Started Free
+                    </Button>
+                  </Link>
+                )}
                 <Link to="/explore">
                   <Button variant="outline" size="lg" leftIcon={<Compass className="h-4 w-4" />}>
                     Explore Student Skills

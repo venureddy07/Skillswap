@@ -1,3 +1,11 @@
+import { IS_DEMO_MODE } from '../config/demo';
+import {
+  demoFetchExchangeReviews,
+  demoFetchMyReceivedReviews,
+  demoFetchMyWrittenReviews,
+  demoFetchPublicStudentReviews,
+  demoSubmitReview,
+} from '../demo/demoStore';
 import { ExchangeReviewsData, ReviewDto, ReviewSummary } from '../types';
 import { api } from './api';
 
@@ -6,6 +14,9 @@ export async function submitReview(payload: {
   rating: number;
   comment?: string | null;
 }): Promise<{ review: ReviewDto; revieweeSummary: ReviewSummary }> {
+  if (IS_DEMO_MODE) {
+    return demoSubmitReview(payload);
+  }
   const response = await api.post<{
     success: boolean;
     message?: string;
@@ -15,6 +26,9 @@ export async function submitReview(payload: {
 }
 
 export async function fetchMyWrittenReviews(): Promise<ReviewDto[]> {
+  if (IS_DEMO_MODE) {
+    return demoFetchMyWrittenReviews();
+  }
   const response = await api.get<{
     success: boolean;
     data: { reviews: ReviewDto[] };
@@ -26,6 +40,9 @@ export async function fetchMyReceivedReviews(): Promise<{
   summary: ReviewSummary;
   reviews: ReviewDto[];
 }> {
+  if (IS_DEMO_MODE) {
+    return demoFetchMyReceivedReviews();
+  }
   const response = await api.get<{
     success: boolean;
     data: { summary: ReviewSummary; reviews: ReviewDto[] };
@@ -37,6 +54,9 @@ export async function fetchPublicStudentReviews(userId: string): Promise<{
   summary: ReviewSummary;
   reviews: ReviewDto[];
 }> {
+  if (IS_DEMO_MODE) {
+    return demoFetchPublicStudentReviews(userId);
+  }
   const response = await api.get<{
     success: boolean;
     data: { summary: ReviewSummary; reviews: ReviewDto[] };
@@ -47,6 +67,9 @@ export async function fetchPublicStudentReviews(userId: string): Promise<{
 export async function fetchExchangeReviews(
   exchangeId: string
 ): Promise<ExchangeReviewsData> {
+  if (IS_DEMO_MODE) {
+    return demoFetchExchangeReviews(exchangeId);
+  }
   const response = await api.get<{
     success: boolean;
     data: ExchangeReviewsData;

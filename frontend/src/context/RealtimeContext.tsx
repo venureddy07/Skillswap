@@ -7,6 +7,8 @@ import React, {
   useState,
 } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { IS_DEMO_MODE } from '../config/demo';
+import { demoSendMessage, subscribeDemoRealtime } from '../demo/demoStore';
 import { useAuth } from '../hooks/useAuth';
 import { getStoredToken } from '../services/api';
 import { fetchNotifications } from '../services/notification.service';
@@ -104,6 +106,25 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     void refreshUnreadCount();
 
+    if (IS_DEMO_MODE) {
+      setConnectionStatus('connected');
+      const unsubscribe = subscribeDemoRealtime((event) => {
+        if (event.type === 'message:new') {
+          messageListeners.current.forEach((cb) => cb(event.payload));
+        } else if (event.type === 'conversation:activity') {
+          activityListeners.current.forEach((cb) => cb(event.payload));
+        } else if (event.type === 'notification:new') {
+          setUnreadNotificationsCount(event.payload.unreadCount);
+          notificationListeners.current.forEach((cb) => cb(event.payload));
+        } else if (event.type === 'notification:updated') {
+          setUnreadNotificationsCount(event.payload.unreadCount);
+        }
+      });
+      return () => {
+        unsubscribe();
+      };
+    }
+
     const token = getStoredToken();
     if (!token) {
       setConnectionStatus('disconnected');
@@ -177,6 +198,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [isAuthenticated, user?.id, sessionRevision, refreshUnreadCount]);
 
   const joinConversation = useCallback(async (conversationId: string): Promise<boolean> => {
+    if (IS_DEMO_MODE) return true;
     const socket = socketRef.current;
     if (!socket || !socket.connected) return false;
 
@@ -192,6 +214,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const leaveConversation = useCallback((conversationId: string) => {
+    if (IS_DEMO_MODE) return;
     const socket = socketRef.current;
     if (!socket || !socket.connected) return;
     socket.emit('conversation:leave', { conversationId });
@@ -199,6 +222,13 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const sendSocketMessage = useCallback(
     (conversationId: string, content: string): Promise<MessageDto> => {
+      if (IS_DEMO_MODE) {
+        try {
+          return Promise.resolve(demoSendMessage(conversationId, content));
+        } catch (err) {
+          return Promise.reject(err);
+        }
+      }
       const socket = socketRef.current;
       if (!socket || !socket.connected) {
         return Promise.reject(new Error('Socket is not connected.'));

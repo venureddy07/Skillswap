@@ -1,3 +1,10 @@
+import { IS_DEMO_MODE } from '../config/demo';
+import {
+  demoDeleteNotification,
+  demoFetchNotifications,
+  demoMarkAllNotificationsRead,
+  demoMarkNotificationRead,
+} from '../demo/demoStore';
 import { NotificationDto, NotificationsResponseData } from '../types';
 import { api } from './api';
 
@@ -6,6 +13,9 @@ export async function fetchNotifications(params?: {
   limit?: number;
   unreadOnly?: boolean;
 }): Promise<NotificationsResponseData> {
+  if (IS_DEMO_MODE) {
+    return demoFetchNotifications(params);
+  }
   const response = await api.get<{
     success: boolean;
     data: NotificationsResponseData;
@@ -22,6 +32,9 @@ export async function fetchNotifications(params?: {
 export async function markNotificationRead(
   notificationId: string
 ): Promise<{ notification: NotificationDto; unreadCount: number }> {
+  if (IS_DEMO_MODE) {
+    return demoMarkNotificationRead(notificationId);
+  }
   const response = await api.patch<{
     success: boolean;
     data: { notification: NotificationDto; unreadCount: number };
@@ -33,6 +46,9 @@ export async function markAllNotificationsRead(): Promise<{
   updatedCount: number;
   unreadCount: number;
 }> {
+  if (IS_DEMO_MODE) {
+    return demoMarkAllNotificationsRead();
+  }
   const response = await api.patch<{
     success: boolean;
     data: { updatedCount: number; unreadCount: number };
@@ -43,6 +59,9 @@ export async function markAllNotificationsRead(): Promise<{
 export async function deleteNotification(
   notificationId: string
 ): Promise<{ deletedId: string; unreadCount: number }> {
+  if (IS_DEMO_MODE) {
+    return demoDeleteNotification(notificationId);
+  }
   const response = await api.delete<{
     success: boolean;
     data: { deletedId: string; unreadCount: number };

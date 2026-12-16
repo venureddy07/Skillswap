@@ -9,6 +9,14 @@ export const PublicLayout: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
 
+  const scrollToSection = (sectionId: string) => {
+    setMobileOpen(false);
+    navigate('/');
+    setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
+
   const handleLogout = async () => {
     setMobileOpen(false);
     await logout();
@@ -29,12 +37,20 @@ export const PublicLayout: React.FC = () => {
           </Link>
 
           <nav className="hidden items-center gap-7 md:flex">
-            <a href="/#how-it-works" className="text-sm font-medium text-navy-700 hover:text-brand-600">
+            <button
+              type="button"
+              onClick={() => scrollToSection('how-it-works')}
+              className="text-sm font-medium text-navy-700 hover:text-brand-600"
+            >
               How It Works
-            </a>
-            <a href="/#categories" className="text-sm font-medium text-navy-700 hover:text-brand-600">
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('categories')}
+              className="text-sm font-medium text-navy-700 hover:text-brand-600"
+            >
               Categories
-            </a>
+            </button>
             <NavLink
               to="/explore"
               className={({ isActive }) =>
@@ -103,20 +119,20 @@ export const PublicLayout: React.FC = () => {
         {mobileOpen && (
           <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
             <div className="flex flex-col gap-3">
-              <a
-                href="/#how-it-works"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-navy-700 hover:bg-slate-50"
+              <button
+                type="button"
+                onClick={() => scrollToSection('how-it-works')}
+                className="rounded-lg px-3 py-2 text-left text-sm font-medium text-navy-700 hover:bg-slate-50"
               >
                 How It Works
-              </a>
-              <a
-                href="/#categories"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-navy-700 hover:bg-slate-50"
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('categories')}
+                className="rounded-lg px-3 py-2 text-left text-sm font-medium text-navy-700 hover:bg-slate-50"
               >
                 Categories
-              </a>
+              </button>
               <Link
                 to="/explore"
                 onClick={() => setMobileOpen(false)}

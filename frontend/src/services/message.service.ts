@@ -1,3 +1,12 @@
+import { IS_DEMO_MODE } from '../config/demo';
+import {
+  demoCreateOrGetConversation,
+  demoFetchConversationById,
+  demoFetchConversationMessages,
+  demoFetchConversations,
+  demoMarkConversationRead,
+  demoSendMessage,
+} from '../demo/demoStore';
 import { ConversationDto, MessageDto } from '../types';
 import { api } from './api';
 
@@ -13,6 +22,9 @@ export interface MessagesHistoryResponse {
 }
 
 export async function fetchConversations(): Promise<ConversationDto[]> {
+  if (IS_DEMO_MODE) {
+    return demoFetchConversations();
+  }
   const response = await api.get<{
     success: boolean;
     data: { conversations: ConversationDto[] };
@@ -24,6 +36,9 @@ export async function createOrGetConversation(payload: {
   participantId: string;
   exchangeId?: string;
 }): Promise<{ created: boolean; conversation: ConversationDto }> {
+  if (IS_DEMO_MODE) {
+    return demoCreateOrGetConversation(payload);
+  }
   const response = await api.post<{
     success: boolean;
     data: { created: boolean; conversation: ConversationDto };
@@ -32,6 +47,9 @@ export async function createOrGetConversation(payload: {
 }
 
 export async function fetchConversationById(conversationId: string): Promise<ConversationDto> {
+  if (IS_DEMO_MODE) {
+    return demoFetchConversationById(conversationId);
+  }
   const response = await api.get<{
     success: boolean;
     data: { conversation: ConversationDto };
@@ -43,6 +61,9 @@ export async function fetchConversationMessages(
   conversationId: string,
   params?: { page?: number; limit?: number }
 ): Promise<MessagesHistoryResponse> {
+  if (IS_DEMO_MODE) {
+    return demoFetchConversationMessages(conversationId, params);
+  }
   const response = await api.get<{
     success: boolean;
     data: MessagesHistoryResponse;
@@ -59,6 +80,9 @@ export async function sendMessageRest(
   conversationId: string,
   content: string
 ): Promise<MessageDto> {
+  if (IS_DEMO_MODE) {
+    return demoSendMessage(conversationId, content);
+  }
   const response = await api.post<{
     success: boolean;
     data: { message: MessageDto };
@@ -69,6 +93,9 @@ export async function sendMessageRest(
 export async function markConversationRead(
   conversationId: string
 ): Promise<{ conversationId: string; markedCount: number; readAt: string }> {
+  if (IS_DEMO_MODE) {
+    return demoMarkConversationRead(conversationId);
+  }
   const response = await api.patch<{
     success: boolean;
     data: { conversationId: string; markedCount: number; readAt: string };

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SkillSwap — Redirecting...</title>
+    <script>
+      (function () {
+        var repoPrefix = '/Skillswap';
+        var path = window.location.pathname || '/';
+        var subPath = path.indexOf(repoPrefix) === 0 ? path.slice(repoPrefix.length) : path;
+        if (!subPath || subPath === '/') {
+          window.location.replace(repoPrefix + '/');
+          return;
+        }
+        var search = window.location.search || '';
+        var hash = subPath.charAt(0) === '/' ? '#' + subPath + search : '#/' + subPath + search;
+        window.location.replace(repoPrefix + '/' + hash);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
