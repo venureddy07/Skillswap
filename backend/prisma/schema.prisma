@@ -1,0 +1,304 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+enum SkillCategory {
+  PROGRAMMING
+  WEB_DEVELOPMENT
+  DATA_SCIENCE
+  ARTIFICIAL_INTELLIGENCE
+  DESIGN
+  COMMUNICATION
+  BUSINESS
+  MARKETING
+  PHOTOGRAPHY
+  VIDEO_EDITING
+  LANGUAGES
+  OTHER
+}
+
+enum SkillType {
+  TEACH
+  LEARN
+}
+
+enum ProficiencyLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum ExchangeStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum NotificationType {
+  NEW_REQUEST
+  REQUEST_ACCEPTED
+  REQUEST_REJECTED
+  NEW_MESSAGE
+  EXCHANGE_COMPLETED
+  NEW_REVIEW
+}
+
+// ==========================================
+// CORE MODELS
+// ==========================================
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String
+  role                UserRole  @default(STUDENT)
+  isActive            Boolean   @default(true)
+  emailVerified       Boolean   @default(false)
+  tokenVersion        Int       @default(0)
+  resetToken          String?
+  resetTokenExpiresAt DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  // Relations
+  profile                  Profile?
+  userSkills               UserSkill[]
+  sentRequests             ExchangeRequest[]         @relation("SentRequests")
+  receivedRequests         ExchangeRequest[]         @relation("ReceivedRequests")
+  exchangesAsStudentA      Exchange[]                @relation("ExchangeStudentA")
+  exchangesAsStudentB      Exchange[]                @relation("ExchangeStudentB")
+  conversationParticipants ConversationParticipant[]
+  sentMessages             Message[]                 @relation("SentMessages")
+  reviewsGiven             Review[]                  @relation("ReviewsGiven")
+  reviewsReceived          Review[]                  @relation("ReviewsReceived")
+  notifications            Notification[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model Profile {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  fullName          String
+  avatarUrl         String?
+  college           String
+  course            String
+  yearOfStudy       Int
+  bio               String?  @db.Text
+  availability      String?
+  availabilitySlots String[] @default([])
+  learningInterests String[] @default([])
+  timezone          String   @default("UTC")
+  profileCompletion Int      @default(40)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([fullName])
+  @@index([college])
+  @@index([course])
+}
+
+model Skill {
+  id        String        @id @default(uuid())
+  name      String
+  slug      String        @unique
+  category  SkillCategory
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  // Relations
+  userSkills          UserSkill[]
+  offeredInRequests   ExchangeRequest[] @relation("OfferedSkill")
+  requestedInRequests ExchangeRequest[] @relation("RequestedSkill")
+  exchangesAsSkillA   Exchange[]        @relation("ExchangeSkillA")
+  exchangesAsSkillB   Exchange[]        @relation("ExchangeSkillB")
+
+  @@index([category])
+  @@index([name])
+}
+
+model UserSkill {
+  id          String           @id @default(uuid())
+  userId      String
+  skillId     String
+  type        SkillType
+  proficiency ProficiencyLevel
+  description String?          @db.Text
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  // Relations
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId, type])
+  @@index([userId, type])
+  @@index([skillId, type])
+  @@index([proficiency])
+}
+
+model ExchangeRequest {
+  id               String        @id @default(uuid())
+  senderId         String
+  receiverId       String
+  skillOfferedId   String
+  skillRequestedId String
+  message          String?       @db.Text
+  status           RequestStatus @default(PENDING)
+  respondedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  // Relations
+  sender         User      @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver       User      @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+  skillOffered   Skill     @relation("OfferedSkill", fields: [skillOfferedId], references: [id], onDelete: Restrict)
+  skillRequested Skill     @relation("RequestedSkill", fields: [skillRequestedId], references: [id], onDelete: Restrict)
+  exchange       Exchange?
+
+  @@index([senderId, status])
+  @@index([receiverId, status])
+  @@index([senderId, receiverId, status])
+}
+
+model Exchange {
+  id          String         @id @default(uuid())
+  requestId   String         @unique
+  studentAId  String
+  studentBId  String
+  skillAId    String
+  skillBId    String
+  status      ExchangeStatus @default(ACTIVE)
+  startedAt   DateTime       @default(now())
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  // Relations
+  request      ExchangeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  studentA     User            @relation("ExchangeStudentA", fields: [studentAId], references: [id], onDelete: Cascade)
+  studentB     User            @relation("ExchangeStudentB", fields: [studentBId], references: [id], onDelete: Cascade)
+  skillA       Skill           @relation("ExchangeSkillA", fields: [skillAId], references: [id], onDelete: Restrict)
+  skillB       Skill           @relation("ExchangeSkillB", fields: [skillBId], references: [id], onDelete: Restrict)
+  reviews      Review[]
+  conversation Conversation?
+
+  @@index([studentAId, status])
+  @@index([studentBId, status])
+}
+
+model Conversation {
+  id                 String    @id @default(uuid())
+  exchangeId         String?   @unique
+  participantPairKey String?   @unique
+  lastMessageAt      DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  // Relations
+  exchange     Exchange?                 @relation(fields: [exchangeId], references: [id], onDelete: SetNull)
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationParticipant {
+  id             String    @id @default(uuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  joinedAt       DateTime  @default(now())
+
+  // Relations
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String    @id @default(uuid())
+  conversationId String
+  senderId       String
+  content        String    @db.Text
+  isRead         Boolean   @default(false)
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  exchangeId String
+  reviewerId String
+  revieweeId String
+  rating     Int
+  comment    String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  exchange Exchange @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  reviewer User     @relation("ReviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee User     @relation("ReviewsReceived", fields: [revieweeId], references: [id], onDelete: Cascade)
+
+  @@unique([exchangeId, reviewerId])
+  @@index([revieweeId])
+  @@index([reviewerId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  linkUrl   String?
+  metadata  Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+}
